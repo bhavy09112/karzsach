@@ -1,9 +1,7 @@
-"""Generate KarzSach Demo Video narration clips and combined MP3 voiceover via Amazon Polly.
+"""Generate natural male student narration for KarzSach via Amazon Polly Generative (`Arjun`).
 
-Uses the deployed AWS region (ap-southeast-2) neural voice `Kajal` (en-IN and hi-IN)
-and concatenates the segments into `05_KarzSach_Voiceover.mp3`.
-Run with:
-    uv run --with boto3 --with "botocore[crt]" python "final submission/generate_voiceover.py"
+Uses AWS Polly `generative` engine (`Arjun` in ap-southeast-2) in both en-IN and hi-IN,
+adds natural breath pauses between segments, and writes `05_KarzSach_Voiceover.mp3`.
 """
 
 from __future__ import annotations
@@ -14,46 +12,49 @@ from pathlib import Path
 
 import boto3
 
+VOICE_ID = "Arjun"
+ENGINE = "generative"
+
 SEGMENTS: list[dict[str, str]] = [
     {
         "id": "01_problem",
         "lang": "en-IN",
         "text": (
-            "Every day across India, shoppers tap 'Zero Percent No-Cost EMI' or accept loan sheets "
-            "without time to check the fine print. With roughly 690 million active retail loan accounts "
-            "and loans making up nearly 30 percent of RBI Ombudsman complaints, hidden costs hurt "
-            "first-time borrowers most. We built KarzSach, live on the AWS Free Plan, to show the true "
-            "cost before you tap accept."
+            "Think about buying a new phone at a store counter. You see a big sticker: zero percent No-Cost EMI. "
+            "Looks completely free, right? Here's the catch. "
+            "Across India, around 690 million active retail loan accounts run on offers like this, and loans make up "
+            "nearly 30 percent of all RBI Ombudsman complaints. "
+            "So we built KarzSach, live on the AWS Free Plan, to show you what you're really paying... before you tap accept."
         ),
     },
     {
         "id": "02_checkout_rekognition",
         "lang": "en-IN",
         "text": (
-            "Here is KarzSach running live on Amazon CloudFront in ap-southeast-2, designed mobile-first "
-            "for a 375-pixel screen with instant English and Hindi switching. Upload any checkout "
-            "screenshot, and a presigned S3 upload triggers AWS Step Functions and Amazon Rekognition "
-            "to extract the numbers automatically, followed by a deterministic conservation check in "
-            "pure Python."
+            "Here's KarzSach running live on Amazon CloudFront in Sydney. It's built mobile-first for a phone screen, "
+            "with instant switching between English and Hindi. "
+            "Just upload a checkout screenshot. A presigned S3 upload kicks off AWS Step Functions and Amazon Rekognition "
+            "to pull the numbers straight off the image... and our Python engine verifies the math deterministically, "
+            "without asking an AI to guess numbers."
         ),
     },
     {
         "id": "03_true_apr",
         "lang": "en-IN",
         "text": (
-            "On this 79,900 rupee phone marketed at zero percent for nine months, KarzSach reveals "
-            "a true effective APR of 17.59 percent and 5,212 rupees in hidden cost: 4,000 rupees in "
-            "lost instant discount, 353 rupees in processing fee with GST, and 859 rupees of GST on "
-            "bank interest."
+            "Take this real 79,900 rupee phone advertised at zero percent for nine months. "
+            "KarzSach computes the true effective APR... and it's 17.59 percent! "
+            "That's 5,212 rupees in hidden extra cost: 4,000 rupees in instant discount you give up, "
+            "353 rupees in processing fee with GST, and 859 rupees of GST on the bank's interest."
         ),
     },
     {
         "id": "04a_polly_and_dispute",
         "lang": "en-IN",
         "text": (
-            "Borrowers can listen to the verdict in natural Hindi powered by Amazon Polly, generate "
-            "a second-opinion link for a parent or friend, and copy a ready grievance letter citing "
-            "exact RBI circulars."
+            "Now, spreadsheets don't help when you're rushed at a shop. One tap plays the verdict in natural Hindi via Amazon Polly... "
+            "you can also generate a link to ask your parents or a friend before accepting, plus copy a ready grievance letter "
+            "citing exact RBI circulars."
         ),
     },
     {
@@ -61,59 +62,71 @@ SEGMENTS: list[dict[str, str]] = [
         "lang": "hi-IN",
         "text": (
             "इस ऑफर की असली सालाना दर 17.59 प्रतिशत है, और छिपी लागत 5,212 रुपये है। "
-            "स्वीकार करने से पहले सोचें।"
+            "हाँ करने से पहले, एक बार ज़रूर सोचें।"
         ),
     },
     {
         "id": "05_kfs_pii_masking",
         "lang": "en-IN",
         "text": (
-            "For loan sanction letters, KarzSach reads the Key Facts Statement PDF directly inside "
-            "the browser. Personal identifiers like PAN and phone numbers are masked locally before "
-            "any request leaves the phone. The engine checks all seven RBI disclosures and enforces the "
-            "January 2026 prepayment charge ban strictly on floating-rate loans."
+            "Checking a personal loan instead? Just drop in your Key Facts Statement PDF. "
+            "The PDF stays right inside your browser. Sensitive details like PAN and phone numbers get masked on your device "
+            "before anything goes to the server. "
+            "KarzSach checks all seven RBI disclosures, and applies the January 2026 prepayment charge ban... "
+            "accurately to floating-rate loans only."
         ),
     },
     {
         "id": "06_dla_cooling_index",
         "lang": "en-IN",
         "text": (
-            "Users can also check lenders against a 51-entry curated RBI registry backed by Amazon "
-            "DynamoDB, download a cooling-off calendar reminder, and browse a privacy-safe Fairness "
-            "Index where demo runs are excluded and categories stay hidden below five real audits."
+            "You can also look up lending apps in our 51-entry RBI registry on Amazon DynamoDB — "
+            "and when an app isn't in our list, we say so honestly and link directly to RBI's own portal. "
+            "Download a cooling-off calendar reminder, and browse our Fairness Index, where sample runs are excluded "
+            "and categories stay hidden below five real audits."
         ),
     },
     {
         "id": "07_architecture_close",
         "lang": "en-IN",
         "text": (
-            "Powered by S3, CloudFront, API Gateway, Lambda, DynamoDB, Step Functions, Rekognition, "
-            "Polly, EventBridge, and Athena on the AWS Free Plan, with zero AI arithmetic. KarzSach "
-            "is an educational screening aid — see the true cost before you tap accept."
+            "Under the hood, it's all running on the AWS Free Plan: S3, CloudFront, API Gateway, Lambda, DynamoDB, Step Functions, "
+            "Rekognition, Polly, EventBridge, and Athena — zero paid services, zero AI arithmetic. "
+            "KarzSach is an educational screening aid. Know the true cost... before you tap accept."
         ),
     },
 ]
 
 
-def synth_clip(polly_client, text: str, lang_code: str, out_path: Path) -> float:
+def synth_clip(polly_client, text: str, lang_code: str, raw_mp3: Path, padded_mp3: Path, pad_sec: float = 0.30) -> float:
     resp = polly_client.synthesize_speech(
         Text=text,
         OutputFormat="mp3",
-        VoiceId="Kajal",
-        Engine="neural",
+        VoiceId=VOICE_ID,
+        Engine=ENGINE,
         LanguageCode=lang_code,
     )
-    out_path.write_bytes(resp["AudioStream"].read())
+    raw_mp3.write_bytes(resp["AudioStream"].read())
+
+    # Subtle 1.03x natural student pacing + gentle tail breath pause
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-i", str(raw_mp3),
+            "-af", f"atempo=1.03,apad=pad_dur={pad_sec}",
+            "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "44100",
+            str(padded_mp3),
+        ],
+        check=True,
+        capture_output=True,
+    )
     probe = subprocess.run(
         [
             "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            str(out_path),
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(padded_mp3),
         ],
         check=True,
         capture_output=True,
@@ -136,11 +149,13 @@ def main() -> None:
     manifest_lines = []
     total_sec = 0.0
 
-    for seg in SEGMENTS:
+    for i, seg in enumerate(SEGMENTS):
+        raw_path = parts_dir / f"{seg['id']}_raw.mp3"
         clip_path = parts_dir / f"{seg['id']}.mp3"
-        dur = synth_clip(polly, seg["text"], seg["lang"], clip_path)
+        pad = 0.22 if seg["id"] == "04a_polly_and_dispute" else (0.15 if i == len(SEGMENTS) - 1 else 0.32)
+        dur = synth_clip(polly, seg["text"], seg["lang"], raw_path, clip_path, pad_sec=pad)
         total_sec += dur
-        print(f"{seg['id']}: {dur:.2f}s ({seg['lang']})")
+        print(f"{seg['id']}: {dur:.2f}s ({seg['lang']} | {VOICE_ID} {ENGINE})")
         escaped = str(clip_path).replace("\\", "/")
         concat_list.append(f"file '{escaped}'")
         manifest_lines.append(f"{seg['id']}\t{dur:.3f}\t{clip_path}")
@@ -152,18 +167,9 @@ def main() -> None:
     combined_mp3 = out_dir / "05_KarzSach_Voiceover.mp3"
     subprocess.run(
         [
-            "ffmpeg",
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(list_file),
-            "-c:a",
-            "libmp3lame",
-            "-b:a",
-            "192k",
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0", "-i", str(list_file),
+            "-c:a", "libmp3lame", "-b:a", "192k",
             str(combined_mp3),
         ],
         check=True,
