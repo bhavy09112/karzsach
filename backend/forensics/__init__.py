@@ -1,0 +1,81 @@
+"""KarzSach v2 pure Python financial forensics and RBI regulatory engine."""
+
+from .audit import run_full_audit
+from .dla_lookup import check_lender_dla, load_dla_registry, search_dla_entries
+from .fairness_index import aggregate_fairness_index, load_empirical_store
+from .models import (
+    CostBreakdown,
+    DisputeKit,
+    DlaCheckResult,
+    DlaEntry,
+    ExtractedOfferFields,
+    FairnessAuditRecord,
+    FairnessCell,
+    FairnessSummary,
+    FullAuditResponse,
+    KfsFlags,
+    MathAuditResult,
+    MonthlyInstallmentBreakdown,
+    OcrConservationResult,
+    OcrFieldOverrides,
+    OfferAuditInput,
+    PrepaymentVerdict,
+    RbiComplianceResult,
+    RbiViolation,
+)
+from .ocr_conservation import audit_screenshot_text, parse_ocr_text
+from .rbi_rules import (
+    build_bilingual_summary,
+    build_dispute_kit,
+    determine_verdict_level,
+    evaluate_rbi_compliance,
+    load_rbi_rules_config,
+)
+from .xirr_apr import (
+    annualize_monthly_irr,
+    calculate_offer_math,
+    compute_fixed_foreclosure_breakeven,
+    compute_reducing_emi,
+    convert_flat_rate_to_reducing,
+    solve_monthly_irr,
+)
+
+__all__ = [
+    "CostBreakdown",
+    "DisputeKit",
+    "DlaCheckResult",
+    "DlaEntry",
+    "ExtractedOfferFields",
+    "FairnessAuditRecord",
+    "FairnessCell",
+    "FairnessSummary",
+    "FullAuditResponse",
+    "KfsFlags",
+    "MathAuditResult",
+    "MonthlyInstallmentBreakdown",
+    "OcrConservationResult",
+    "OcrFieldOverrides",
+    "OfferAuditInput",
+    "PrepaymentVerdict",
+    "RbiComplianceResult",
+    "RbiViolation",
+    "aggregate_fairness_index",
+    "annualize_monthly_irr",
+    "audit_screenshot_text",
+    "build_bilingual_summary",
+    "build_dispute_kit",
+    "calculate_offer_math",
+    "check_lender_dla",
+    "compute_fixed_foreclosure_breakeven",
+    "compute_reducing_emi",
+    "convert_flat_rate_to_reducing",
+    "determine_verdict_level",
+    "evaluate_rbi_compliance",
+    "load_dla_registry",
+    "load_empirical_store",
+    "load_rbi_rules_config",
+    "parse_ocr_text",
+    "run_full_audit",
+    "search_dla_entries",
+    "solve_monthly_irr",
+]

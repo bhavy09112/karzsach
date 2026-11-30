@@ -1,0 +1,927 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  KarzSach v2 — 100% AWS Free-Plan (ap-southeast-2) Credit Forensics, RBI KFS & No-Cost EMI Auditor.
+  Strictly excludes Paid-Plan services (no Textract, Transcribe, Translate, Kinesis, or SMS).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+  AlertEmail:
+    Type: String
+    Default: karzsach-alerts@example.com
+    Description: Verified email address for AWS Budgets ($5/$10) and CloudWatch 5xx alarms.
+  SesFromEmail:
+    Type: String
+    Default: karzsach-alerts@example.com
+    Description: SES-verified sender address for RBI/2025-26/36 cooling-off email reminders.
+  EnableNovaFallback:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Set to false if AISPL account restricts Bedrock Nova Lite Converse calls.
+  LocalDevOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Explicit local Vite dev origin allowed alongside CloudFront HTTPS origin.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Tracing: PassThrough
+    Environment:
+      Variables:
+        APP_MODE: aws
+        TARGET_REGION: !Ref AWS::Region
+        SCREENSHOT_BUCKET: !Ref ScreenshotBucket
+        DATA_LAKE_BUCKET: !Ref DataLakeBucket
+        DLA_TABLE_NAME: !Ref DlaRegistryTable
+        AUDITS_TABLE_NAME: !Ref AuditsTable
+        COBUYER_TABLE_NAME: !Ref CoBuyerRoomsTable
+        STEP_FUNCTION_ARN: !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${AWS::StackName}-ocr-pipeline"
+        SCHEDULER_ROLE_ARN: !GetAtt SchedulerExecutionRole.Arn
+        COOLING_OFF_FUNCTION_ARN: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-cooling-off-fn"
+        SES_FROM_EMAIL: !Ref SesFromEmail
+        ATHENA_WORKGROUP: !Ref KarzSachAthenaWorkGroup
+        ATHENA_DATABASE: !Ref KarzSachGlueDatabase
+        NOVA_MODEL_ID: amazon.nova-lite-v1:0
+        ENABLE_NOVA_FALLBACK: !Ref EnableNovaFallback
+        ALLOWED_ORIGIN: !Sub "https://${PwaDistribution.DomainName}"
+        LOCAL_DEV_ORIGIN: !Ref LocalDevOrigin
+
+Resources:
+  # ============================================================================
+  # 1. S3 Buckets + CloudFront OAC (Static PWA, 24h Ephemeral Screenshots, Lake)
+  # ============================================================================
+  PwaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  PwaOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-pwa-oac"
+        Description: OAC for KarzSach static PWA & cached Polly audio clips
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  PwaDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_200
+        HttpVersion: http2and3
+        Origins:
+          - Id: PwaS3Origin
+            DomainName: !GetAtt PwaBucket.RegionalDomainName
+            OriginAccessControlId: !Ref PwaOriginAccessControl
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+          - Id: DataLakePublicOrigin
+            DomainName: !GetAtt DataLakeBucket.RegionalDomainName
+            OriginAccessControlId: !Ref PwaOriginAccessControl
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: PwaS3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CacheBehaviors:
+          - PathPattern: /audio/*
+            TargetOriginId: DataLakePublicOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          - PathPattern: /index/index.json
+            TargetOriginId: DataLakePublicOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+
+  PwaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PwaBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontOACRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${PwaBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PwaDistribution}"
+
+  ScreenshotBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteEphemeralScreenshots24h
+            Status: Enabled
+            Prefix: screenshots/
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: [Content-Type, x-amz-acl]
+            AllowedMethods: [PUT, HEAD]
+            AllowedOrigins:
+              - !Sub "https://${PwaDistribution.DomainName}"
+              - !Ref LocalDevOrigin
+              - http://localhost:4173
+            MaxAge: 300
+
+  DataLakeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAthenaResults7Days
+            Status: Enabled
+            Prefix: athena-results/
+            ExpirationInDays: 7
+
+  DataLakeBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataLakeBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontOACReadAudioAndIndex
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource:
+              - !Sub "${DataLakeBucket.Arn}/audio/*"
+              - !Sub "${DataLakeBucket.Arn}/index/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PwaDistribution}"
+
+  # ============================================================================
+  # 2. DynamoDB Tables (On-Demand Free Plan, Streams, 24h TTL)
+  # ============================================================================
+  DlaRegistryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: app_id
+          AttributeType: S
+        - AttributeName: normalized_name
+          AttributeType: S
+      KeySchema:
+        - AttributeName: app_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ByNormalizedName
+          KeySchema:
+            - AttributeName: normalized_name
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  AuditsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: audit_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: audit_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+
+  CoBuyerRoomsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: room_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: room_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  # ============================================================================
+  # 3. AWS AppSync GraphQL API (<1s Co-Buyer Second-Opinion Subscriptions)
+  # ============================================================================
+  CoBuyerAppSyncApi:
+    Type: AWS::AppSync::GraphQLApi
+    Properties:
+      Name: !Sub "${AWS::StackName}-cobuyer-api"
+      AuthenticationType: API_KEY
+      XrayEnabled: false
+
+  CoBuyerAppSyncApiKey:
+    Type: AWS::AppSync::ApiKey
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      Description: Short-lived 7-day key for KarzSach Co-Buyer second-opinion demo
+
+  CoBuyerAppSyncSchema:
+    Type: AWS::AppSync::GraphQLSchema
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      Definition: |
+        enum CoBuyerDecision {
+          PAUSE_WAIT
+          PROCEED_CAREFUL
+          REJECT_TRAP
+        }
+        enum RoomStatus {
+          WAITING_SECOND_OPINION
+          RESPONDED
+        }
+        type CoBuyerResponse {
+          decision: CoBuyerDecision!
+          note: String!
+          responder_label: String!
+          responded_at: AWSDateTime!
+        }
+        type CoBuyerSummary {
+          lender_name: String
+          advertised_rate_pct: Float
+          true_effective_apr_pct: Float
+          hidden_rupee_cost: Float
+          verdict_level: String
+          headline_en: String
+        }
+        type CoBuyerRoom {
+          room_id: ID!
+          audit_id: String!
+          sender_label: String!
+          status: RoomStatus!
+          latest_decision: CoBuyerDecision
+          summary: CoBuyerSummary!
+          responses: [CoBuyerResponse!]!
+          expires_at: AWSDateTime!
+          updated_at: AWSDateTime!
+        }
+        input CoBuyerSummaryInput {
+          lender_name: String
+          advertised_rate_pct: Float
+          true_effective_apr_pct: Float
+          hidden_rupee_cost: Float
+          verdict_level: String
+          headline_en: String
+        }
+        input PublishRoomUpdateInput {
+          room_id: ID!
+          audit_id: String!
+          sender_label: String!
+          status: RoomStatus!
+          latest_decision: CoBuyerDecision
+          decision: CoBuyerDecision
+          note: String
+          responder_label: String
+          responded_at: AWSDateTime
+          summary: CoBuyerSummaryInput!
+          expires_at: AWSDateTime!
+          updated_at: AWSDateTime!
+        }
+        type Query {
+          getRoom(room_id: ID!): CoBuyerRoom
+        }
+        type Mutation {
+          publishRoomUpdate(input: PublishRoomUpdateInput!): CoBuyerRoom!
+        }
+        type Subscription {
+          onRoomUpdated(room_id: ID!): CoBuyerRoom
+            @aws_subscribe(mutations: ["publishRoomUpdate"])
+        }
+        schema {
+          query: Query
+          mutation: Mutation
+          subscription: Subscription
+        }
+
+  AppSyncLocalNoneDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      Name: LocalPubSubSource
+      Type: NONE
+
+  AppSyncDynamoRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadCoBuyerRooms
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource: !GetAtt CoBuyerRoomsTable.Arn
+
+  AppSyncDynamoDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      Name: CoBuyerRoomsDynamoSource
+      Type: AMAZON_DYNAMODB
+      ServiceRoleArn: !GetAtt AppSyncDynamoRole.Arn
+      DynamoDBConfig:
+        AwsRegion: !Ref AWS::Region
+        TableName: !Ref CoBuyerRoomsTable
+
+  AppSyncGetRoomResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: CoBuyerAppSyncSchema
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      TypeName: Query
+      FieldName: getRoom
+      DataSourceName: !GetAtt AppSyncDynamoDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2017-02-28",
+          "operation": "GetItem",
+          "key": {
+            "room_id": $util.dynamodb.toDynamoDBJson($ctx.args.room_id)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  AppSyncPublishRoomUpdateResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: CoBuyerAppSyncSchema
+    Properties:
+      ApiId: !GetAtt CoBuyerAppSyncApi.ApiId
+      TypeName: Mutation
+      FieldName: publishRoomUpdate
+      DataSourceName: !GetAtt AppSyncLocalNoneDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "payload": $util.toJson($ctx.args.input)
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  # ============================================================================
+  # 4. API Gateway HTTP API (Throttled + Strict CORS)
+  # ============================================================================
+  KarzSachHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${PwaDistribution.DomainName}"
+          - !Ref LocalDevOrigin
+          - http://localhost:4173
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Content-Type, Authorization, X-Request-Id]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 25
+        ThrottlingRateLimit: 10
+      RouteSettings:
+        "POST /upload-url":
+          ThrottlingBurstLimit: 6
+          ThrottlingRateLimit: 2
+        "POST /audit-screenshot":
+          ThrottlingBurstLimit: 6
+          ThrottlingRateLimit: 2
+        "POST /audit-kfs":
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 4
+        "POST /cooling-off":
+          ThrottlingBurstLimit: 6
+          ThrottlingRateLimit: 2
+
+  # ============================================================================
+  # 5. Lambda Functions + EventBridge + Step Functions OCR Pipeline
+  # ============================================================================
+  AuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: lambdas.audit_handler.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DlaRegistryTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref AuditsTable
+      Events:
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /health
+            Method: GET
+        PostAuditKfs:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /audit-kfs
+            Method: POST
+
+  ScreenshotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-screenshot-fn"
+      CodeUri: ../backend/
+      Handler: lambdas.screenshot_handler.lambda_handler
+      Timeout: 25
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref ScreenshotBucket
+        - DynamoDBReadPolicy:
+            TableName: !Ref DlaRegistryTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref AuditsTable
+        - Statement:
+            - Effect: Allow
+              Action: [rekognition:DetectText]
+              Resource: "*"
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
+            - Effect: Allow
+              Action: [states:StartSyncExecution, states:StartExecution, states:DescribeExecution]
+              Resource:
+                - !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${AWS::StackName}-ocr-pipeline"
+                - !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${AWS::StackName}-ocr-pipeline:*"
+      Events:
+        PostUploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /upload-url
+            Method: POST
+        PostAuditScreenshot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /audit-screenshot
+            Method: POST
+
+  ScreenshotOcrStateMachine:
+    Type: AWS::Serverless::StateMachine
+    DependsOn: ScreenshotFunction
+    Properties:
+      Name: !Sub "${AWS::StackName}-ocr-pipeline"
+      Type: EXPRESS
+      DefinitionUri: step_functions_ocr.asl.json
+      DefinitionSubstitutions:
+        ScreenshotBucketName: !Ref ScreenshotBucket
+        ScreenshotFunctionArn: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-screenshot-fn"
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ScreenshotBucket
+        - LambdaInvokePolicy:
+            FunctionName: !Sub "${AWS::StackName}-screenshot-fn"
+        - Statement:
+            - Effect: Allow
+              Action: [rekognition:DetectText]
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+
+  DlaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: lambdas.dla_handler.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DlaRegistryTable
+      Events:
+        GetDlaSearch:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /dla/search
+            Method: GET
+
+  TtsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: lambdas.tts_handler.lambda_handler
+      Timeout: 15
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - polly:SynthesizeSpeech
+              Resource: "*"
+      Events:
+        PostTtsHindi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /tts/hindi
+            Method: POST
+
+  CoBuyerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: lambdas.cobuyer_handler.lambda_handler
+      Environment:
+        Variables:
+          APPSYNC_URL: !GetAtt CoBuyerAppSyncApi.GraphQLUrl
+          APPSYNC_API_KEY: !GetAtt CoBuyerAppSyncApiKey.ApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CoBuyerRoomsTable
+      Events:
+        CreateCoBuyerRoom:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /co-buyer/room
+            Method: POST
+        GetCoBuyerRoom:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /co-buyer/room/{room_id}
+            Method: GET
+        RespondCoBuyerRoom:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /co-buyer/room/{room_id}/respond
+            Method: POST
+
+  SchedulerExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeCoolingOffLambda
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [lambda:InvokeFunction]
+                Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-cooling-off-fn"
+
+  CoolingOffFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-cooling-off-fn"
+      CodeUri: ../backend/
+      Handler: lambdas.cooling_off_handler.lambda_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [scheduler:CreateSchedule, scheduler:GetSchedule, scheduler:DeleteSchedule]
+              Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/karzsach-*"
+            - Effect: Allow
+              Action: [iam:PassRole]
+              Resource: !GetAtt SchedulerExecutionRole.Arn
+            - Effect: Allow
+              Action: [ses:SendEmail, ses:SendRawEmail]
+              Resource: "*"
+      Events:
+        PostCoolingOff:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /cooling-off
+            Method: POST
+
+  IndexAggregatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: lambdas.index_aggregator.lambda_handler
+      Timeout: 30
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AuditsTable
+        - S3CrudPolicy:
+            BucketName: !Ref DataLakeBucket
+      Events:
+        GetFairnessIndex:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref KarzSachHttpApi
+            Path: /index
+            Method: GET
+        AuditsStreamTrigger:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt AuditsTable.StreamArn
+            StartingPosition: TRIM_HORIZON
+            BatchSize: 25
+            MaximumBatchingWindowInSeconds: 10
+        PeriodicAggregate5Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Enabled: true
+
+  # ============================================================================
+  # 6. Athena Workgroup & Glue Data Lake Table
+  # ============================================================================
+  KarzSachGlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub "${EnvironmentName}_karzsach_lake"
+        Description: KarzSach v2 anonymized credit fairness lake
+
+  KarzSachGlueAuditsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref KarzSachGlueDatabase
+      TableInput:
+        Name: anonymized_audits
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          has_encrypted_data: "true"
+        PartitionKeys:
+          - Name: dt
+            Type: string
+        StorageDescriptor:
+          Location: !Sub "s3://${DataLakeBucket}/audits/"
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters:
+              ignore.malformed.json: "true"
+          Columns:
+            - Name: audit_id
+              Type: string
+            - Name: created_at
+              Type: string
+            - Name: audit_mode
+              Type: string
+            - Name: category
+              Type: string
+            - Name: lender_name
+              Type: string
+            - Name: lender_tier
+              Type: string
+            - Name: rate_type
+              Type: string
+            - Name: advertised_rate_pct
+              Type: double
+            - Name: true_effective_apr_pct
+              Type: double
+            - Name: apr_gap_pct
+              Type: double
+            - Name: hidden_rupee_cost
+              Type: double
+            - Name: verdict_level
+              Type: string
+            - Name: kfs_violation_count
+              Type: int
+            - Name: prepayment_status
+              Type: string
+            - Name: demo_flag
+              Type: boolean
+
+  KarzSachAthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Sub "${AWS::StackName}-fairness-wg"
+      State: ENABLED
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        BytesScannedCutoffPerQuery: 104857600
+        ResultConfiguration:
+          OutputLocation: !Sub "s3://${DataLakeBucket}/athena-results/"
+
+  # ============================================================================
+  # 7. CloudWatch Alarms & AWS Budgets ($5 Warning & $10 Cap Alerts)
+  # ============================================================================
+  AlertSnsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Endpoint: !Ref AlertEmail
+          Protocol: email
+
+  HttpApi5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Alert when KarzSach HTTP API returns >= 5 5xx responses in 5 minutes
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref KarzSachHttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertSnsTopic
+
+  AuditLambdaErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Alert on AuditFunction invocation errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AuditFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertSnsTopic
+
+  ScreenshotLambdaErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Alert on ScreenshotFunction invocation errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ScreenshotFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertSnsTopic
+
+  BudgetAlert5Usd:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-5usd-early-warning"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 5
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+  BudgetAlert10Usd:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-10usd-ceiling-alert"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 10
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+Outputs:
+  HttpApiEndpoint:
+    Description: API Gateway HTTP API base URL
+    Value: !Sub "https://${KarzSachHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  CloudFrontUrl:
+    Description: HTTPS CloudFront URL for the KarzSach PWA & audio clips
+    Value: !Sub "https://${PwaDistribution.DomainName}"
+  AppSyncGraphQLUrl:
+    Description: AWS AppSync endpoint for <1s Co-Buyer subscriptions
+    Value: !GetAtt CoBuyerAppSyncApi.GraphQLUrl
+  PwaBucketName:
+    Value: !Ref PwaBucket
+  ScreenshotBucketName:
+    Value: !Ref ScreenshotBucket
+  DataLakeBucketName:
+    Value: !Ref DataLakeBucket
+  DlaRegistryTableName:
+    Value: !Ref DlaRegistryTable
+  AuditsTableName:
+    Value: !Ref AuditsTable
+  CoBuyerRoomsTableName:
+    Value: !Ref CoBuyerRoomsTable
+  StepFunctionArn:
+    Value: !Sub "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${AWS::StackName}-ocr-pipeline"

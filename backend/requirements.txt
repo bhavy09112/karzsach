@@ -1,0 +1,5 @@
+# Lambda runtime dependencies ONLY (this file is what `sam build` packages).
+# boto3 is provided by the Lambda runtime; FastAPI/uvicorn/edge-tts/pytest are local-dev only
+# (see requirements-dev.txt). Keep this file minimal so the deployment package stays small and
+# the Linux-compiled pydantic_core wheel is the only binary dependency.
+pydantic>=2.7.0,<3.0.0

@@ -1,0 +1,171 @@
+{
+  "Comment": "KarzSach v2 Free-Plan Numeric-Conservation OCR Pipeline: Rekognition DetectText -> Deterministic Parser & Conservation Gate -> Conditional Bedrock Nova Lite Fallback",
+  "StartAt": "CheckPreSuppliedOcr",
+  "States": {
+    "CheckPreSuppliedOcr": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.raw_ocr_text",
+          "IsPresent": true,
+          "Next": "DeterministicConservationGate"
+        }
+      ],
+      "Default": "RekognitionDetectText"
+    },
+    "RekognitionDetectText": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:rekognition:detectText",
+      "Parameters": {
+        "Image": {
+          "S3Object": {
+            "Bucket": "${ScreenshotBucketName}",
+            "Name.$": "$.object_key"
+          }
+        }
+      },
+      "ResultPath": "$.rekognition_result",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Rekognition.ProvisionedThroughputExceededException",
+            "Rekognition.ThrottlingException",
+            "States.Timeout"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.rekognition_error",
+          "Next": "DeterministicConservationGate"
+        }
+      ],
+      "Next": "DeterministicConservationGate"
+    },
+    "DeterministicConservationGate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ScreenshotFunctionArn}",
+        "Payload": {
+          "step_action": "conservation_check",
+          "input.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "ocr_status.$": "$.Payload.ocr_status",
+        "confidence.$": "$.Payload.confidence",
+        "pipeline_source.$": "$.Payload.pipeline_source",
+        "extracted.$": "$.Payload.extracted",
+        "suspicious_fields.$": "$.Payload.suspicious_fields",
+        "warnings.$": "$.Payload.warnings",
+        "implied_apr_pct.$": "$.Payload.implied_apr_pct",
+        "conservation_passed.$": "$.Payload.conservation_passed",
+        "raw_ocr_text.$": "$.Payload.raw_ocr_text",
+        "audit.$": "$.Payload.audit"
+      },
+      "ResultPath": "$.gate_output",
+      "Next": "EvaluateConservationResult"
+    },
+    "EvaluateConservationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.gate_output.ocr_status",
+          "StringEquals": "CONSERVATION_OK",
+          "Next": "ReturnConservationSuccess"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.gate_output.ocr_status",
+              "StringEquals": "NEEDS_CONFIRM"
+            },
+            {
+              "Variable": "$.enable_nova_fallback",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "BedrockNovaLiteFallback"
+        }
+      ],
+      "Default": "ReturnNeedsConfirm"
+    },
+    "BedrockNovaLiteFallback": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ScreenshotFunctionArn}",
+        "Payload": {
+          "step_action": "nova_fallback",
+          "raw_ocr_text.$": "$.gate_output.raw_ocr_text",
+          "prior_extracted.$": "$.gate_output.extracted",
+          "overrides.$": "$.overrides",
+          "store_anonymized.$": "$.store_anonymized",
+          "demo_flag.$": "$.demo_flag"
+        }
+      },
+      "ResultSelector": {
+        "ocr_status.$": "$.Payload.ocr_status",
+        "confidence.$": "$.Payload.confidence",
+        "pipeline_source.$": "$.Payload.pipeline_source",
+        "extracted.$": "$.Payload.extracted",
+        "suspicious_fields.$": "$.Payload.suspicious_fields",
+        "warnings.$": "$.Payload.warnings",
+        "implied_apr_pct.$": "$.Payload.implied_apr_pct",
+        "conservation_passed.$": "$.Payload.conservation_passed",
+        "audit.$": "$.Payload.audit"
+      },
+      "ResultPath": "$.final_output",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.nova_error",
+          "Next": "ReturnNeedsConfirm"
+        }
+      ],
+      "Next": "ReturnNovaOutput"
+    },
+    "ReturnConservationSuccess": {
+      "Type": "Pass",
+      "InputPath": "$.gate_output",
+      "Parameters": {
+        "ocr_status.$": "$.ocr_status",
+        "confidence.$": "$.confidence",
+        "pipeline_source.$": "$.pipeline_source",
+        "extracted.$": "$.extracted",
+        "suspicious_fields.$": "$.suspicious_fields",
+        "warnings.$": "$.warnings",
+        "implied_apr_pct.$": "$.implied_apr_pct",
+        "conservation_passed.$": "$.conservation_passed",
+        "audit.$": "$.audit"
+      },
+      "End": true
+    },
+    "ReturnNovaOutput": {
+      "Type": "Pass",
+      "InputPath": "$.final_output",
+      "End": true
+    },
+    "ReturnNeedsConfirm": {
+      "Type": "Pass",
+      "InputPath": "$.gate_output",
+      "Parameters": {
+        "ocr_status.$": "$.ocr_status",
+        "confidence.$": "$.confidence",
+        "pipeline_source.$": "$.pipeline_source",
+        "extracted.$": "$.extracted",
+        "suspicious_fields.$": "$.suspicious_fields",
+        "warnings.$": "$.warnings",
+        "implied_apr_pct.$": "$.implied_apr_pct",
+        "conservation_passed.$": "$.conservation_passed",
+        "audit.$": "$.audit"
+      },
+      "End": true
+    }
+  }
+}

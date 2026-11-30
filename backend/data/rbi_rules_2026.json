@@ -1,0 +1,92 @@
+{
+  "schema_version": "2026.11.29",
+  "verified_on": "2026-11-29",
+  "circulars": {
+    "RBI/2024-25/18": {
+      "reference": "DOR.STR.REC.13/13.03.00/2024-25",
+      "title": "Key Facts Statement (KFS) for Loans & Advances",
+      "issued_date": "2024-04-15",
+      "effective_date": "2024-10-01",
+      "official_url": "https://www.rbi.org.in",
+      "applicability": "All retail and MSME term loan products by Commercial Banks (incl. SFBs, RRBs, LABs; excl. Payments Banks), Co-operative Banks, and NBFCs (incl. HFCs). Credit card receivables are exempted (governed by Credit Card MITC directions).",
+      "core_requirements": {
+        "apr_computation_sheet": "Annex B mandates APR computation on net disbursed amount using IRR/XIRR reducing-balance approach including all mandatory upfront and recurring charges.",
+        "amortization_schedule": "Annex C mandates period-by-period opening principal, principal, interest, instalment, and closing principal.",
+        "validity_working_days_7d_or_more": 3,
+        "validity_working_days_under_7d": 1,
+        "no_unlisted_charges": "No fees or charges outside the KFS may be levied without explicit borrower consent.",
+        "gro_contact_mandatory": "Grievance Redressal Officer / Nodal Officer details must be explicitly disclosed."
+      }
+    },
+    "RBI/2025-26/36": {
+      "reference": "DOR.STR.REC.19/21.07.001/2025-26",
+      "title": "Reserve Bank of India (Digital Lending) Directions, 2025",
+      "issued_date": "2025-05-08",
+      "effective_date": "2025-05-08",
+      "official_url": "https://www.rbi.org.in/commonman/English/Scripts/DigitalLendingApps.aspx",
+      "core_requirements": {
+        "min_cooling_off_days": 1,
+        "cooling_off_exit_rule": "Borrower may exit digital loan during board-approved cooling-off/look-up period (>= 1 day) by repaying principal plus proportionate APR without prepayment penalty; only disclosed upfront reasonable processing fee may be retained.",
+        "public_dla_directory": "Regulated Entities must report all Digital Lending Apps (DLAs) via CIMS for publication on RBI Citizen's Corner (self-reported directory since July 1, 2025)."
+      }
+    },
+    "RBI/2025-26/64": {
+      "reference": "DoR.MCS.REC.38/01.01.001/2025-26",
+      "title": "Reserve Bank of India (Pre-payment Charges on Loans) Directions, 2025",
+      "issued_date": "2025-07-02",
+      "effective_date": "2026-01-01",
+      "official_url": "https://www.rbi.org.in",
+      "rules": {
+        "applies_to_sanction_or_renewal_on_or_after": "2026-01-01",
+        "individual_non_business_floating": {
+          "penalty_allowed": false,
+          "lock_in_allowed": false,
+          "all_regulated_entities": true,
+          "source_of_funds_irrelevant": true
+        },
+        "mse_and_individual_business_floating": {
+          "tier1_zero_penalty_no_limit": [
+            "major_commercial_bank",
+            "nbfc_ul",
+            "tier4_ucb",
+            "aifi"
+          ],
+          "tier2_zero_penalty_up_to_inr": 5000000,
+          "tier2_entities": [
+            "sfb",
+            "rrb",
+            "nbfc_ml",
+            "tier3_ucb",
+            "coop_bank"
+          ]
+        },
+        "fixed_rate_loans": {
+          "exempt_from_ban": true,
+          "note": "Fixed-rate loans remain governed by the Regulated Entity's board-approved policy if disclosed upfront in KFS and loan agreement."
+        }
+      }
+    },
+    "RBI/2023-24/53": {
+      "reference": "DoR.MCS.REC.28/01.01.001/2023-24",
+      "title": "Fair Lending Practice - Penal Charges in Loan Accounts",
+      "issued_date": "2023-08-18",
+      "effective_date": "2024-04-01",
+      "official_url": "https://www.rbi.org.in",
+      "core_requirements": {
+        "no_penal_interest": "Penalties for non-compliance must be levied as penal charges and cannot be added to interest rate.",
+        "no_capitalization": "No capitalization or compounding of penal charges onto loan principal."
+      }
+    },
+    "RB-IOS-2026": {
+      "reference": "Reserve Bank - Integrated Ombudsman Scheme, 2026",
+      "effective_date": "2026-07-01",
+      "portal_url": "https://cms.rbi.org.in",
+      "crpc_email": "crpc@rbi.org.in",
+      "crpc_address": "Centralised Receipt and Processing Centre (CRPC), Reserve Bank of India, 4th Floor, Central Vista, Sector 17, Chandigarh - 160017",
+      "helpline": "14448",
+      "re_response_window_days": 30,
+      "max_financial_loss_compensation_inr": 3000000,
+      "max_harassment_compensation_inr": 300000
+    }
+  }
+}

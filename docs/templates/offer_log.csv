@@ -1,0 +1,1 @@
+log_id,date,source_type,category,lender_tier,audit_id_from_app,advertised_rate_pct,true_apr_pct_from_app,hidden_cost_rs_from_app,collected_by,note

@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "dataset_name": "KarzSach Verified Public Reference & Empirical Store",
+    "verified_on": "2026-11-29",
+    "honesty_policy": "Contains zero fabricated user audits. real_user_audits holds strictly user-submitted non-demo audits (demo_flag=false). verified_public_examples documents public bank/NBFC MITC and e-commerce No-Cost EMI mechanics verified via web search."
+  },
+  "real_user_audits": [],
+  "verified_public_examples": [
+    {
+      "example_id": "pub-ecommerce-nce-6m-60k",
+      "category": "ecommerce_nce",
+      "lender_tier": "major_commercial_bank",
+      "label": "Standard Flipkart/Amazon 6-Month Credit Card No-Cost EMI Benchmark (₹60,000 MRP, ₹299+GST fee, 15-16% bank subvention + 18% GST on interest)",
+      "advertised_rate_pct": 0.0,
+      "principal_or_cash_price": 60000.0,
+      "tenure_months": 6,
+      "processing_fee": 299.0,
+      "fee_gst_pct": 18.0,
+      "emi_interest_gst_pct": 18.0,
+      "observed_bank_rate_range_pct": [13.0, 17.0],
+      "source_urls": [
+        "https://www.hdfcbank.com",
+        "https://www.sbicard.com",
+        "https://www.flipkart.com"
+      ],
+      "verified_on": "2026-11-29",
+      "demo_flag": false
+    },
+    {
+      "example_id": "pub-card-emi-foreclosure-mitc",
+      "category": "credit_card_emi",
+      "lender_tier": "major_commercial_bank",
+      "label": "HDFC Bank EasyEMI / SBI Card Flexipay Standard Foreclosure Fee (3% on remaining principal + 18% GST)",
+      "advertised_rate_pct": 15.0,
+      "foreclosure_fee_pct": 3.0,
+      "fee_gst_pct": 18.0,
+      "source_urls": [
+        "https://www.hdfcbank.com",
+        "https://www.sbicard.com"
+      ],
+      "verified_on": "2026-11-29",
+      "demo_flag": false
+    },
+    {
+      "example_id": "pub-kreditbee-personal-schedule",
+      "category": "fintech_personal_loan",
+      "lender_tier": "nbfc_ml",
+      "label": "KreditBee Published Schedule of Charges (12% - 28.5%/29.95% p.a., up to 4.7% + GST processing fee, up to 5% + GST foreclosure)",
+      "advertised_rate_range_pct": [12.0, 29.95],
+      "processing_fee_pct_max": 4.7,
+      "foreclosure_fee_pct_max": 5.0,
+      "fee_gst_pct": 18.0,
+      "source_urls": [
+        "https://www.kreditbee.in"
+      ],
+      "verified_on": "2026-11-29",
+      "demo_flag": false
+    },
+    {
+      "example_id": "pub-moneyview-personal-schedule",
+      "category": "fintech_personal_loan",
+      "lender_tier": "nbfc_ml",
+      "label": "Moneyview Published Schedule of Charges (14%+ p.a., 2% - 7% + 18% GST upfront processing fee, NIL foreclosure after minimum EMI lock-in)",
+      "advertised_rate_min_pct": 14.0,
+      "processing_fee_pct_range": [2.0, 7.0],
+      "foreclosure_fee_pct": 0.0,
+      "fee_gst_pct": 18.0,
+      "source_urls": [
+        "https://moneyview.in"
+      ],
+      "verified_on": "2026-11-29",
+      "demo_flag": false
+    },
+    {
+      "example_id": "pub-navi-personal-schedule",
+      "category": "fintech_personal_loan",
+      "lender_tier": "nbfc_ml",
+      "label": "Navi Finserv Published Personal Loan Terms (9.9% - 29.96% p.a. fixed, Nil foreclosure charges, up to 3.99% - 6% + GST processing fee in select brackets)",
+      "advertised_rate_range_pct": [9.9, 29.96],
+      "foreclosure_fee_pct": 0.0,
+      "fee_gst_pct": 18.0,
+      "source_urls": [
+        "https://navi.com"
+      ],
+      "verified_on": "2026-11-29",
+      "demo_flag": false
+    }
+  ]
+}

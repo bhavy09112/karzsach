@@ -1,0 +1,671 @@
+{
+  "info": {
+    "_postman_id": "a6f7c2d1-8b42-4d3e-9a10-karzsachv200",
+    "name": "KarzSach v2 API Contract & Edge Suite",
+    "description": "Postman v2.1 contract & negative-test collection for KarzSach v2 (Zero-PII Indian Credit Forensics Engine). Uses {{baseUrl}} and runtime chained variables; zero hardcoded secrets.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "uploadObjectKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "auditId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roomId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Happy Paths",
+      "item": [
+        {
+          "name": "1. Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Health payload matches contract', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('ok');",
+                  "    pm.expect(data.region).to.eql('ap-southeast-2');",
+                  "    pm.expect(['aws', 'local']).to.include(data.mode);",
+                  "    pm.expect(data.version).to.eql('2.0.0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "2. Request Ephemeral Upload URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns upload_id, upload_url, object_key, expires_in_sec', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.upload_id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.upload_url).to.match(/^https?:\\/\\//);",
+                  "    pm.expect(data.object_key).to.include('screenshots/');",
+                  "    pm.expect(data.expires_in_sec).to.eql(300);",
+                  "    pm.collectionVariables.set('uploadObjectKey', data.object_key);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"amazon_nce_phone.png\",\n  \"content_type\": \"image/png\",\n  \"content_length\": 245760\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/upload-url",
+              "host": ["{{baseUrl}}"],
+              "path": ["upload-url"]
+            }
+          }
+        },
+        {
+          "name": "3. Audit Checkout Screenshot (Conservation OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Numeric conservation passes and computes true APR', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.ocr_status).to.eql('CONSERVATION_OK');",
+                  "    pm.expect(data.extracted.cash_price).to.eql(69999);",
+                  "    pm.expect(data.extracted.emi_amount).to.eql(8112);",
+                  "    pm.expect(data.extracted.tenure_months).to.eql(9);",
+                  "    pm.expect(data.audit).to.be.an('object');",
+                  "    pm.expect(data.audit.math.true_effective_apr_pct).to.be.above(15);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"object_key\": \"{{uploadObjectKey}}\",\n  \"raw_ocr_text\": \"Bajaj Finserv No Cost EMI\\nPrice Rs 69,999\\nInstant Discount Rs 3,000 not valid on EMI\\nEMI Rs 8,112 x 9 months\\nProcessing fee Rs 299 + 18% GST\",\n  \"overrides\": {\n    \"lender_name\": \"Bajaj Finserv\",\n    \"category\": \"ecommerce_nce\"\n  },\n  \"store_anonymized\": false,\n  \"demo_flag\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-screenshot",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-screenshot"]
+            }
+          }
+        },
+        {
+          "name": "4. Audit KFS — No-Cost EMI Trap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Exposes hidden APR gap and full breakdown', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.audit_id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(['HIGH_TRAP', 'CAUTION', 'FAIR_DISCLOSED']).to.include(data.verdict_level);",
+                  "    pm.expect(data.math.true_effective_apr_pct).to.be.above(25);",
+                  "    pm.expect(data.math.apr_gap_pct).to.be.above(25);",
+                  "    pm.expect(data.math.cost_breakdown.foregone_instant_discount).to.eql(4000);",
+                  "    pm.expect(data.rbi_compliance.kfs_score).to.match(/^\\d+\\/\\d+$/);",
+                  "    pm.expect(data.dla_check.rbi_direct_check_url).to.include('rbi.org.in');",
+                  "    pm.expect(data.voice_script_hi).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('auditId', data.audit_id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_mode\": \"no_cost_emi\",\n  \"lender_name\": \"HDFC Bank\",\n  \"lender_tier\": \"major_commercial_bank\",\n  \"borrower_purpose\": \"individual_non_business\",\n  \"rate_type\": \"fixed\",\n  \"sanction_or_renewal_date\": \"2026-02-15\",\n  \"principal_or_cash_price\": 79900,\n  \"instant_discount_lost\": 4000,\n  \"processing_fee\": 499,\n  \"fee_gst_pct\": 18.0,\n  \"bundled_insurance\": 0,\n  \"upfront_other_charges\": 0,\n  \"tenure_months\": 9,\n  \"emi_amount\": 9200,\n  \"advertised_rate_pct\": 0.0,\n  \"advertised_rate_basis\": \"no_cost_emi\",\n  \"emi_interest_gst_pct\": 18.0,\n  \"remaining_principal\": 0,\n  \"foreclosure_fee_pct\": 0,\n  \"kfs_flags\": {\n    \"apr_disclosed\": true,\n    \"amortization_schedule_present\": true,\n    \"cooling_off_days\": 3,\n    \"kfs_validity_working_days\": 3,\n    \"non_compounding_penal_charges\": true,\n    \"gro_contact_present\": true,\n    \"prepayment_clause_disclosed\": true,\n    \"unlisted_fee_claimed\": false\n  },\n  \"store_anonymized\": false,\n  \"demo_flag\": true,\n  \"category\": \"ecommerce_nce\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-kfs",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-kfs"]
+            }
+          }
+        },
+        {
+          "name": "5. Audit KFS — Jan 2026 Floating Foreclosure Violation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Flags ILLEGAL_TO_CHARGE under RBI/2025-26/64', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.rbi_compliance.prepayment_verdict.status).to.eql('ILLEGAL_TO_CHARGE');",
+                  "    pm.expect(data.rbi_compliance.prepayment_verdict.rule_cite).to.include('RBI/2025-26/64');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_mode\": \"foreclosure_check\",\n  \"lender_name\": \"Axis Bank\",\n  \"lender_tier\": \"major_commercial_bank\",\n  \"borrower_purpose\": \"individual_non_business\",\n  \"rate_type\": \"floating\",\n  \"sanction_or_renewal_date\": \"2026-03-10\",\n  \"principal_or_cash_price\": 300000,\n  \"instant_discount_lost\": 0,\n  \"processing_fee\": 3000,\n  \"fee_gst_pct\": 18.0,\n  \"bundled_insurance\": 0,\n  \"upfront_other_charges\": 0,\n  \"tenure_months\": 24,\n  \"emi_amount\": 14500,\n  \"advertised_rate_pct\": 14.5,\n  \"advertised_rate_basis\": \"reducing_annual\",\n  \"emi_interest_gst_pct\": 0.0,\n  \"remaining_principal\": 210000,\n  \"foreclosure_fee_pct\": 4.0,\n  \"kfs_flags\": {\n    \"apr_disclosed\": true,\n    \"amortization_schedule_present\": true,\n    \"cooling_off_days\": 3,\n    \"kfs_validity_working_days\": 3,\n    \"non_compounding_penal_charges\": true,\n    \"gro_contact_present\": true,\n    \"prepayment_clause_disclosed\": false,\n    \"unlisted_fee_claimed\": false\n  },\n  \"store_anonymized\": false,\n  \"demo_flag\": true,\n  \"category\": \"personal_loan\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-kfs",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-kfs"]
+            }
+          }
+        },
+        {
+          "name": "6. Search Curated RBI DLA Registry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns matches and official RBI direct link', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.query).to.eql('Bajaj');",
+                  "    pm.expect(data.matches).to.be.an('array');",
+                  "    pm.expect(data.rbi_direct_check_url).to.eql('https://www.rbi.org.in/commonman/English/Scripts/DigitalLendingApps.aspx');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dla/search?q=Bajaj",
+              "host": ["{{baseUrl}}"],
+              "path": ["dla", "search"],
+              "query": [
+                { "key": "q", "value": "Bajaj" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Create Co-Buyer Second-Opinion Room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Room ID is 6 chars and Location header is present', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.room_id).to.match(/^[A-Za-z0-9]{6}$/);",
+                  "    pm.expect(data.status).to.eql('WAITING_SECOND_OPINION');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.true;",
+                  "    pm.collectionVariables.set('roomId', data.room_id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_id\": \"{{auditId}}\",\n  \"sender_label\": \"Ravi\",\n  \"summary\": {\n    \"lender_name\": \"HDFC Bank\",\n    \"advertised_rate_pct\": 0.0,\n    \"true_effective_apr_pct\": 30.12,\n    \"hidden_rupee_cost\": 8536.02,\n    \"verdict_level\": \"HIGH_TRAP\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/co-buyer/room",
+              "host": ["{{baseUrl}}"],
+              "path": ["co-buyer", "room"]
+            }
+          }
+        },
+        {
+          "name": "8. Get Co-Buyer Room State",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Room matches created roomId', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.room_id).to.eql(pm.collectionVariables.get('roomId'));",
+                  "    pm.expect(data.responses).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/co-buyer/room/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["co-buyer", "room", "{{roomId}}"]
+            }
+          }
+        },
+        {
+          "name": "9. Co-Buyer Respond (PAUSE_WAIT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Room transitions to RESPONDED with PAUSE_WAIT', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('RESPONDED');",
+                  "    pm.expect(data.latest_decision).to.eql('PAUSE_WAIT');",
+                  "    pm.expect(data.responses.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"PAUSE_WAIT\",\n  \"note\": \"True APR is over 30 percent because of lost instant discount. Hold off!\",\n  \"responder_label\": \"Parent\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/co-buyer/room/{{roomId}}/respond",
+              "host": ["{{baseUrl}}"],
+              "path": ["co-buyer", "room", "{{roomId}}", "respond"]
+            }
+          }
+        },
+        {
+          "name": "10. Schedule Cooling-Off Clock & .ics Export",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns valid RFC 5545 VCALENDAR payload', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.deadline_iso).to.be.a('string');",
+                  "    pm.expect(data.reminder_iso).to.be.a('string');",
+                  "    pm.expect(data.ics_content).to.include('BEGIN:VCALENDAR');",
+                  "    pm.expect(data.ics_content).to.include('BEGIN:VEVENT');",
+                  "    pm.expect(data.ics_content).to.include('END:VCALENDAR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_id\": \"{{auditId}}\",\n  \"lender_name\": \"KreditBee\",\n  \"disbursed_at\": \"2026-11-29\",\n  \"cooling_off_days\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cooling-off",
+              "host": ["{{baseUrl}}"],
+              "path": ["cooling-off"]
+            }
+          }
+        },
+        {
+          "name": "11. Bharat APR Fairness Index (n >= 5 Suppression)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Enforces min_cell_size_k_anonymity >= 5 and suppresses n < 5 cells', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.min_cell_size_k_anonymity).to.be.at.least(5);",
+                  "    pm.expect(data.cells).to.be.an('array');",
+                  "    data.cells.forEach(function (cell) {",
+                  "        if (cell.sample_count < data.min_cell_size_k_anonymity) {",
+                  "            pm.expect(cell.suppressed).to.be.true;",
+                  "            pm.expect(cell.avg_true_apr_pct).to.be.null;",
+                  "        } else {",
+                  "            pm.expect(cell.suppressed).to.be.false;",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/index",
+              "host": ["{{baseUrl}}"],
+              "path": ["index"]
+            }
+          }
+        },
+        {
+          "name": "12. Hindi Verdict TTS Audio Fallback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns audio/mpeg binary stream', function () {",
+                  "    const contentType = pm.response.headers.get('Content-Type') || '';",
+                  "    pm.expect(contentType).to.include('audio/mpeg');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tts/hindi?clip=trap_summary",
+              "host": ["{{baseUrl}}"],
+              "path": ["tts", "hindi"],
+              "query": [
+                { "key": "clip", "value": "trap_summary" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Error & Security Paths",
+      "item": [
+        {
+          "name": "E1. Reject Unmasked PAN (400 PII_DETECTED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejects unmasked PAN with 400 PII_DETECTED', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('PII_DETECTED');",
+                  "    pm.expect(data.error.request_id).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_mode\": \"kfs_pdf\",\n  \"lender_name\": \"Demo Lender ABCDE1234F\",\n  \"lender_tier\": \"unknown\",\n  \"borrower_purpose\": \"individual_non_business\",\n  \"rate_type\": \"fixed\",\n  \"principal_or_cash_price\": 50000,\n  \"tenure_months\": 6,\n  \"emi_amount\": 8900\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-kfs",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-kfs"]
+            }
+          }
+        },
+        {
+          "name": "E2. Reject Unmasked 12-Digit Aadhaar (400 PII_DETECTED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejects unmasked Aadhaar with 400 PII_DETECTED', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('PII_DETECTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"raw_ocr_text\": \"Aadhaar 4123 5678 9012 Bajaj EMI Rs 5000 x 6 months Price 28000\",\n  \"demo_flag\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-screenshot",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-screenshot"]
+            }
+          }
+        },
+        {
+          "name": "E3. Validation Error on Invalid Tenure (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 422 VALIDATION_ERROR on negative tenure', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('VALIDATION_ERROR');",
+                  "    pm.expect(data.error.details).to.be.an('array').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audit_mode\": \"no_cost_emi\",\n  \"lender_name\": \"HDFC Bank\",\n  \"lender_tier\": \"major_commercial_bank\",\n  \"borrower_purpose\": \"individual_non_business\",\n  \"rate_type\": \"fixed\",\n  \"principal_or_cash_price\": 50000,\n  \"tenure_months\": 0,\n  \"emi_amount\": 8500\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/audit-kfs",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-kfs"]
+            }
+          }
+        },
+        {
+          "name": "E4. Reject Oversized Upload >5MB (413 PAYLOAD_TOO_LARGE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 413 PAYLOAD_TOO_LARGE when declared upload exceeds 5MB', function () {",
+                  "    pm.response.to.have.status(413);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('PAYLOAD_TOO_LARGE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"huge_screenshot.png\",\n  \"content_type\": \"image/png\",\n  \"content_length\": 10485760\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/upload-url",
+              "host": ["{{baseUrl}}"],
+              "path": ["upload-url"]
+            }
+          }
+        },
+        {
+          "name": "E5. Missing Co-Buyer Room (404 NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 404 NOT_FOUND for unknown room', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/co-buyer/room/ZZZZ99",
+              "host": ["{{baseUrl}}"],
+              "path": ["co-buyer", "room", "ZZZZ99"]
+            }
+          }
+        },
+        {
+          "name": "E6. DLA Search Missing Query (422 VALIDATION_ERROR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 422 VALIDATION_ERROR when query q is empty', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dla/search?q=",
+              "host": ["{{baseUrl}}"],
+              "path": ["dla", "search"],
+              "query": [
+                { "key": "q", "value": "" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

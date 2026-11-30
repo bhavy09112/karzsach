@@ -1,0 +1,81 @@
+enum CoBuyerDecision {
+  PAUSE_WAIT
+  PROCEED_CAREFUL
+  REJECT_TRAP
+}
+
+enum RoomStatus {
+  WAITING_SECOND_OPINION
+  RESPONDED
+}
+
+type CoBuyerResponse {
+  decision: CoBuyerDecision!
+  note: String!
+  responder_label: String!
+  responded_at: AWSDateTime!
+}
+
+type CoBuyerSummary {
+  lender_name: String
+  advertised_rate_pct: Float
+  true_effective_apr_pct: Float
+  hidden_rupee_cost: Float
+  verdict_level: String
+  headline_en: String
+}
+
+type CoBuyerRoom {
+  room_id: ID!
+  audit_id: String!
+  sender_label: String!
+  status: RoomStatus!
+  latest_decision: CoBuyerDecision
+  summary: CoBuyerSummary!
+  responses: [CoBuyerResponse!]!
+  expires_at: AWSDateTime!
+  updated_at: AWSDateTime!
+}
+
+input CoBuyerSummaryInput {
+  lender_name: String
+  advertised_rate_pct: Float
+  true_effective_apr_pct: Float
+  hidden_rupee_cost: Float
+  verdict_level: String
+  headline_en: String
+}
+
+input PublishRoomUpdateInput {
+  room_id: ID!
+  audit_id: String!
+  sender_label: String!
+  status: RoomStatus!
+  latest_decision: CoBuyerDecision
+  decision: CoBuyerDecision
+  note: String
+  responder_label: String
+  responded_at: AWSDateTime
+  summary: CoBuyerSummaryInput!
+  expires_at: AWSDateTime!
+  updated_at: AWSDateTime!
+}
+
+type Query {
+  getRoom(room_id: ID!): CoBuyerRoom
+}
+
+type Mutation {
+  publishRoomUpdate(input: PublishRoomUpdateInput!): CoBuyerRoom!
+}
+
+type Subscription {
+  onRoomUpdated(room_id: ID!): CoBuyerRoom
+    @aws_subscribe(mutations: ["publishRoomUpdate"])
+}
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}

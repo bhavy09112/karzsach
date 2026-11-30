@@ -1,0 +1,935 @@
+{
+  "metadata": {
+    "description": "Curated subset of verified Indian RBI-regulated Digital Lending Apps (DLAs), partner Lending Service Providers (LSPs), and Regulated Entities (Banks/NBFCs) compiled from public RE/LSP regulatory disclosures.",
+    "rbi_direct_check_url": "https://www.rbi.org.in/commonman/English/Scripts/DigitalLendingApps.aspx",
+    "verified_on": "2026-11-29",
+    "honesty_note": "RBI's CIMS DLA directory is a dynamic public table without a public bulk API; this curated list covers major verified entities and always directs users to rbi.org.in for exhaustive lookup.",
+    "contact_policy": "Officer names and phone numbers were removed on 2026-11-30 because spot checks against lenders' own pages showed them to be stale or inconsistent. Only the grievance e-mail and the official page are kept. Contact details were copied from lender disclosures and may change: always confirm the current Grievance Redressal Officer on the lender's own grievance page or your loan agreement before sending a complaint.",
+    "spot_checks": {
+      "checked_on": "2026-11-29",
+      "result": "E-mail matched official pages for Bajaj Finance, HDFC Bank and Navi Finserv; KreditBee sources conflict (grievance@kreditbee.in appears as the escalation/nodal address and help@kreditbee.in as the GRO address); officer names and phones differed across sources and were removed."
+    }
+  },
+  "entries": [
+    {
+      "app_id": "dla-bajaj-finserv",
+      "app_name": "Bajaj Finserv",
+      "aliases": [
+        "bajaj finance",
+        "bajaj finserv app",
+        "bajaj emi",
+        "bajaj insta emi"
+      ],
+      "regulated_entity": "Bajaj Finance Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "Bajaj Finance Limited (Direct RE App)",
+      "gro_name": "",
+      "gro_email": "grievanceredressalteam@bajajfinserv.in",
+      "gro_phone": "",
+      "official_url": "https://www.bajajfinserv.in",
+      "source": "bajajfinserv.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-hdfc-bank",
+      "app_name": "HDFC Bank PayZapp / XpressLoans",
+      "aliases": [
+        "hdfc",
+        "hdfc bank",
+        "hdfc easyemi",
+        "hdfc smartemi",
+        "payzapp",
+        "xpressway"
+      ],
+      "regulated_entity": "HDFC Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "HDFC Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "grievance.redressaldl@hdfc.bank.in",
+      "gro_phone": "",
+      "official_url": "https://www.hdfcbank.com",
+      "source": "hdfc.bank.in digital lending grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-icici-bank",
+      "app_name": "ICICI Bank iMobile Pay",
+      "aliases": [
+        "icici",
+        "icici bank",
+        "imobile",
+        "icici instant emi",
+        "icici paylater"
+      ],
+      "regulated_entity": "ICICI Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "ICICI Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "digitallending@icicibank.com",
+      "gro_phone": "",
+      "official_url": "https://www.icicibank.com",
+      "source": "icici.bank.in digital lending disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-sbi-yono",
+      "app_name": "SBI YONO",
+      "aliases": [
+        "sbi",
+        "state bank of india",
+        "yono",
+        "yono sbi"
+      ],
+      "regulated_entity": "State Bank of India",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "State Bank of India (Direct RE)",
+      "gro_name": "",
+      "gro_email": "gm.customer@sbi.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.sbi.co.in",
+      "source": "sbi.bank.in PNO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-sbi-card",
+      "app_name": "SBI Card",
+      "aliases": [
+        "sbi card",
+        "sbicard",
+        "sbi flexipay",
+        "sbi merchant emi"
+      ],
+      "regulated_entity": "SBI Cards and Payment Services Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "SBI Cards and Payment Services Limited",
+      "gro_name": "",
+      "gro_email": "nodalofficer@sbicard.com",
+      "gro_phone": "",
+      "official_url": "https://www.sbicard.com",
+      "source": "sbicard.com MITC & grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-axis-bank",
+      "app_name": "Axis Bank Mobile (open)",
+      "aliases": [
+        "axis",
+        "axis bank",
+        "axis open",
+        "flipkart axis"
+      ],
+      "regulated_entity": "Axis Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "Axis Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "nodal.officer@axis.bank.in",
+      "gro_phone": "",
+      "official_url": "https://www.axisbank.com",
+      "source": "axis.bank.in fintech/digital lending GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-axis-finance",
+      "app_name": "Axis Finance",
+      "aliases": [
+        "axis finance",
+        "axis finance limited"
+      ],
+      "regulated_entity": "Axis Finance Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Axis Finance Limited",
+      "gro_name": "",
+      "gro_email": "grievance@axisfinance.in",
+      "gro_phone": "",
+      "official_url": "https://www.axisfinance.in",
+      "source": "axisfinance.in DLA partner GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-idfc-first",
+      "app_name": "IDFC FIRST Bank",
+      "aliases": [
+        "idfc",
+        "idfc first",
+        "idfc first bank",
+        "firstforward"
+      ],
+      "regulated_entity": "IDFC FIRST Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "IDFC FIRST Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "pno@idfcfirstbank.com",
+      "gro_phone": "",
+      "official_url": "https://www.idfcfirstbank.com",
+      "source": "idfcfirstbank.com PNO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-kotak-bank",
+      "app_name": "Kotak811 / Kotak Mahindra Bank",
+      "aliases": [
+        "kotak",
+        "kotak bank",
+        "kotak mahindra",
+        "kotak811"
+      ],
+      "regulated_entity": "Kotak Mahindra Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "Kotak Mahindra Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "nodalofficer@kotak.com",
+      "gro_phone": "",
+      "official_url": "https://www.kotak.com",
+      "source": "kotak.bank.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-indusind-bank",
+      "app_name": "IndusInd Bank INDIE",
+      "aliases": [
+        "indusind",
+        "indusind bank",
+        "indie",
+        "indusind indie"
+      ],
+      "regulated_entity": "IndusInd Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "IndusInd Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "pno@indusind.com",
+      "gro_phone": "",
+      "official_url": "https://www.indusind.com",
+      "source": "indusind.com grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-federal-bank",
+      "app_name": "Federal Bank FedMobile",
+      "aliases": [
+        "federal",
+        "federal bank",
+        "fedmobile"
+      ],
+      "regulated_entity": "The Federal Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "The Federal Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "dlcare@federalbank.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.federalbank.co.in",
+      "source": "federalbank.co.in digital lending disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-rbl-bank",
+      "app_name": "RBL Bank MyCard / MoBank",
+      "aliases": [
+        "rbl",
+        "rbl bank",
+        "mobank",
+        "rbl mycard"
+      ],
+      "regulated_entity": "RBL Bank Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "RBL Bank Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "principalnodalofficer@rbl.bank.in",
+      "gro_phone": "",
+      "official_url": "https://www.rblbank.com",
+      "source": "rblbank.com PNO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-yes-bank",
+      "app_name": "YES BANK IRIS",
+      "aliases": [
+        "yes bank",
+        "iris yes bank"
+      ],
+      "regulated_entity": "YES BANK Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "YES BANK Limited (Direct RE)",
+      "gro_name": "",
+      "gro_email": "head.grievanceredressal@yes.bank.in",
+      "gro_phone": "",
+      "official_url": "https://www.yesbank.in",
+      "source": "yes.bank.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-kreditbee",
+      "app_name": "KreditBee",
+      "aliases": [
+        "kreditbee",
+        "kredit bee",
+        "krazybee"
+      ],
+      "regulated_entity": "KrazyBee Services Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Finnovation Tech Solutions Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@kreditbee.in",
+      "gro_phone": "",
+      "official_url": "https://www.kreditbee.in",
+      "source": "kreditbee.in & kbnbfc.in GRO disclosure",
+      "verified_on": "2026-11-29",
+      "contact_note": "Sources conflict: help@kreditbee.in is listed as the Grievance Redressal Officer address and grievance@kreditbee.in as the escalation/nodal address. Confirm on kreditbee.in before sending."
+    },
+    {
+      "app_id": "dla-kreditzy",
+      "app_name": "Kreditzy",
+      "aliases": [
+        "kreditzy"
+      ],
+      "regulated_entity": "KrazyBee Services Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "KrazyBee Services Limited",
+      "gro_name": "",
+      "gro_email": "help@kreditbee.in",
+      "gro_phone": "",
+      "official_url": "https://www.kbnbfc.in",
+      "source": "kbnbfc.in DLA disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-moneyview",
+      "app_name": "Moneyview",
+      "aliases": [
+        "moneyview",
+        "money view",
+        "whizdm"
+      ],
+      "regulated_entity": "Whizdm Finance Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Whizdm Innovations Private Limited",
+      "gro_name": "",
+      "gro_email": "gr@whizdmfinance.com",
+      "gro_phone": "",
+      "official_url": "https://moneyview.in",
+      "source": "whizdmfinance.com & payufin.in DLA disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-navi",
+      "app_name": "Navi",
+      "aliases": [
+        "navi",
+        "navi finserv",
+        "navi loan"
+      ],
+      "regulated_entity": "Navi Finserv Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Navi Finserv Limited (Direct RE App)",
+      "gro_name": "",
+      "gro_email": "gro.navifinserv@navi.com",
+      "gro_phone": "",
+      "official_url": "https://navi.com",
+      "source": "navi.com grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-fibe",
+      "app_name": "Fibe",
+      "aliases": [
+        "fibe",
+        "earlysalary",
+        "early salary"
+      ],
+      "regulated_entity": "EarlySalary Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Social Worth Technologies Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@fibe.in",
+      "gro_phone": "",
+      "official_url": "https://www.fibe.in",
+      "source": "fibe.in DLA & grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-cashe",
+      "app_name": "CASHe",
+      "aliases": [
+        "cashe",
+        "bhanix",
+        "bhanix finance"
+      ],
+      "regulated_entity": "Bhanix Finance and Investment Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Aeries Financial Technologies Private Limited",
+      "gro_name": "",
+      "gro_email": "support@cashe.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.cashe.co.in",
+      "source": "bhanixfinance.com & cashe disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-mpokket",
+      "app_name": "mPokket",
+      "aliases": [
+        "mpokket",
+        "m pokket"
+      ],
+      "regulated_entity": "mPokket Financial Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "mPokket Financial Services Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@mpokket.com",
+      "gro_phone": "",
+      "official_url": "https://www.mpokket.in",
+      "source": "mpokket.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-stashfin",
+      "app_name": "Stashfin",
+      "aliases": [
+        "stashfin",
+        "akara capital"
+      ],
+      "regulated_entity": "Akara Capital Advisors Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "EQX Analytics Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance.officer@akaracap.com",
+      "gro_phone": "",
+      "official_url": "https://www.stashfin.com",
+      "source": "akaracap.com & stashfin.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-kissht",
+      "app_name": "Kissht",
+      "aliases": [
+        "kissht",
+        "si creva",
+        "onemi"
+      ],
+      "regulated_entity": "Si Creva Capital Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "OnEMI Technology Solutions Private Limited",
+      "gro_name": "",
+      "gro_email": "grievanceofficer@sicrevacapital.com",
+      "gro_phone": "",
+      "official_url": "https://www.kissht.com",
+      "source": "kissht.com & sicrevacapital.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-ring",
+      "app_name": "Ring (PayWithRing)",
+      "aliases": [
+        "ring",
+        "ring app",
+        "paywithring"
+      ],
+      "regulated_entity": "Si Creva Capital Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "OnEMI Technology Solutions Private Limited",
+      "gro_name": "",
+      "gro_email": "grievanceofficer@sicrevacapital.com",
+      "gro_phone": "",
+      "official_url": "https://www.kissht.com",
+      "source": "kissht.com & sicrevacapital.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-truebalance",
+      "app_name": "TrueBalance",
+      "aliases": [
+        "truebalance",
+        "true balance",
+        "true credits",
+        "balancehero"
+      ],
+      "regulated_entity": "True Credits Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Balancehero India Private Limited",
+      "gro_name": "",
+      "gro_email": "terms@balancehero.com",
+      "gro_phone": "",
+      "official_url": "https://www.truebalance.io",
+      "source": "truebalance.io grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-lazypay",
+      "app_name": "LazyPay",
+      "aliases": [
+        "lazypay",
+        "lazy pay",
+        "payu finance"
+      ],
+      "regulated_entity": "PayU Finance India Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "PayU Payments / LazyPay",
+      "gro_name": "",
+      "gro_email": "grievance.lazypay@payufin.com",
+      "gro_phone": "",
+      "official_url": "https://www.lazypay.in",
+      "source": "lazypay.in & payufin.in GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-paysense",
+      "app_name": "PaySense",
+      "aliases": [
+        "paysense",
+        "pay sense"
+      ],
+      "regulated_entity": "PayU Finance India Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "PaySense Services India Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance.paysense@payufin.com",
+      "gro_phone": "",
+      "official_url": "https://www.gopaysense.com",
+      "source": "payufin.in & gopaysense.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-amazon-pay-later",
+      "app_name": "Amazon Pay Later / axio",
+      "aliases": [
+        "amazon pay",
+        "amazon pay later",
+        "axio",
+        "capfloat"
+      ],
+      "regulated_entity": "CapFloat Financial Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Amazon Pay (India) Private Limited",
+      "gro_name": "",
+      "gro_email": "amazonpay-grievance-officer@amazonpay.in",
+      "gro_phone": "",
+      "official_url": "https://www.axio.co.in",
+      "source": "axio.co.in & Amazon Pay Later disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-slice",
+      "app_name": "slice",
+      "aliases": [
+        "slice",
+        "slice app",
+        "slice sfb",
+        "north east small finance bank"
+      ],
+      "regulated_entity": "slice Small Finance Bank Limited",
+      "re_category": "sfb",
+      "lsp_name": "slice Small Finance Bank Limited",
+      "gro_name": "",
+      "gro_email": "customergrievance@slice.bank.in",
+      "gro_phone": "",
+      "official_url": "https://www.slice.bank.in",
+      "source": "slice.bank.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-branch",
+      "app_name": "Branch",
+      "aliases": [
+        "branch",
+        "branch app",
+        "branch international"
+      ],
+      "regulated_entity": "Branch International Financial Services Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Branch International Financial Services Private Limited",
+      "gro_name": "",
+      "gro_email": "gro@branch.co",
+      "gro_phone": "",
+      "official_url": "https://branch.co",
+      "source": "branch.co DLA partner disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-olyv",
+      "app_name": "Olyv (SmartCoin)",
+      "aliases": [
+        "olyv",
+        "smartcoin",
+        "smart coin"
+      ],
+      "regulated_entity": "SmartCoin Financials Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "SmartCoin Financials Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@smartcoin.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.olyv.co.in",
+      "source": "olyv.co.in grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-zype",
+      "app_name": "Zype",
+      "aliases": [
+        "zype",
+        "respo financial"
+      ],
+      "regulated_entity": "Respo Financial Capital Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Zype",
+      "gro_name": "",
+      "gro_email": "nodal@respo.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.getzype.com",
+      "source": "respo.co.in & getzype.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-paytm-loans",
+      "app_name": "Paytm Personal Loans",
+      "aliases": [
+        "paytm",
+        "paytm loans",
+        "paytm postpaid"
+      ],
+      "regulated_entity": "Partner RBI-Regulated Banks & NBFCs (e.g., Hero FinCorp, Aditya Birla Finance)",
+      "re_category": "nbfc_ml",
+      "lsp_name": "One97 Communications Limited",
+      "gro_name": "",
+      "gro_email": "grievance-redressal_loandistribution@paytm.com",
+      "gro_phone": "",
+      "official_url": "https://paytm.com",
+      "source": "paytm.com loan distribution GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-cred-cash",
+      "app_name": "CRED Cash",
+      "aliases": [
+        "cred",
+        "cred cash"
+      ],
+      "regulated_entity": "IDFC FIRST Bank Limited / Kisetsu Saison Finance (India) Private Limited",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "Dreamplug Technologies Private Limited (CRED)",
+      "gro_name": "",
+      "gro_email": "grievanceofficer@cred.club",
+      "gro_phone": "",
+      "official_url": "https://cred.club",
+      "source": "cred.club digital lending disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-bharatpe",
+      "app_name": "BharatPe / Trillionloans",
+      "aliases": [
+        "bharatpe",
+        "postpe",
+        "trillionloans",
+        "resilient finance"
+      ],
+      "regulated_entity": "Trillionloans Fintech Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Resilient Innovations Private Limited",
+      "gro_name": "",
+      "gro_email": "grievances@trillionloans.com",
+      "gro_phone": "",
+      "official_url": "https://www.bharatpecapital.com",
+      "source": "bharatpecapital.com & bharatpe.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-onecard",
+      "app_name": "OneCard",
+      "aliases": [
+        "onecard",
+        "one card",
+        "fpl technologies"
+      ],
+      "regulated_entity": "Partner Scheduled Commercial Banks (Federal Bank, BOBCARD, CSB Bank, SBM Bank, Indian Bank, South Indian Bank)",
+      "re_category": "major_commercial_bank",
+      "lsp_name": "FPL Technologies Private Limited",
+      "gro_name": "",
+      "gro_email": "grievances@fplabs.tech",
+      "gro_phone": "",
+      "official_url": "https://www.getonecard.app",
+      "source": "getonecard.app grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-lendingkart",
+      "app_name": "Lendingkart",
+      "aliases": [
+        "lendingkart",
+        "lending kart"
+      ],
+      "regulated_entity": "Lendingkart Finance Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Lendingkart Technologies Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance.redressal@lendingkart.com",
+      "gro_phone": "",
+      "official_url": "https://www.lendingkart.com",
+      "source": "lendingkart.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-upwards",
+      "app_name": "Upwards",
+      "aliases": [
+        "upwards",
+        "upwards fintech"
+      ],
+      "regulated_entity": "Lendingkart Finance Limited / PayU Finance India Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Upwards Fintech Services Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance.upwards@payufin.com",
+      "gro_phone": "",
+      "official_url": "https://upwards.in",
+      "source": "upwards.in & payufin.in partner disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-tata-capital",
+      "app_name": "Tata Capital",
+      "aliases": [
+        "tata capital",
+        "tata neu loan"
+      ],
+      "regulated_entity": "Tata Capital Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "Tata Capital Limited",
+      "gro_name": "",
+      "gro_email": "vaman.n@tatacapital.com",
+      "gro_phone": "",
+      "official_url": "https://www.tatacapital.com",
+      "source": "tatacapital.com nodal directory",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-piramal-finance",
+      "app_name": "Piramal Finance",
+      "aliases": [
+        "piramal",
+        "piramal finance"
+      ],
+      "regulated_entity": "Piramal Capital & Housing Finance Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "Piramal Capital & Housing Finance Limited",
+      "gro_name": "",
+      "gro_email": "customercare@piramal.com",
+      "gro_phone": "",
+      "official_url": "https://www.piramalfinance.com",
+      "source": "piramalfinance.com disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-lt-finance",
+      "app_name": "L&T Finance (PLANET)",
+      "aliases": [
+        "l&t finance",
+        "lt finance",
+        "ltfs",
+        "planet app"
+      ],
+      "regulated_entity": "L&T Finance Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "L&T Finance Limited",
+      "gro_name": "",
+      "gro_email": "gro@ltfs.com",
+      "gro_phone": "",
+      "official_url": "https://www.ltfs.com",
+      "source": "ltfs.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-poonawalla",
+      "app_name": "Poonawalla Fincorp",
+      "aliases": [
+        "poonawalla",
+        "poonawalla fincorp"
+      ],
+      "regulated_entity": "Poonawalla Fincorp Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Poonawalla Fincorp Limited",
+      "gro_name": "",
+      "gro_email": "grievance@poonawallafincorp.com",
+      "gro_phone": "",
+      "official_url": "https://poonawallafincorp.com",
+      "source": "poonawallafincorp.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-hero-fincorp",
+      "app_name": "Hero FinCorp",
+      "aliases": [
+        "hero fincorp",
+        "simplycash"
+      ],
+      "regulated_entity": "Hero FinCorp Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Hero FinCorp Limited",
+      "gro_name": "",
+      "gro_email": "nodalofficer@herofincorp.com",
+      "gro_phone": "",
+      "official_url": "https://www.herofincorp.com",
+      "source": "herofincorp.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-smfg-india",
+      "app_name": "SMFG India Credit",
+      "aliases": [
+        "smfg",
+        "smfg india",
+        "fullerton india",
+        "instaloan"
+      ],
+      "regulated_entity": "SMFG India Credit Company Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "SMFG India Credit Company Limited",
+      "gro_name": "",
+      "gro_email": "GRO@smfgindia.com",
+      "gro_phone": "",
+      "official_url": "https://www.smfgindiacredit.com",
+      "source": "smfgindiacredit.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-abfl",
+      "app_name": "Aditya Birla Finance (Udyog Plus / ABCD)",
+      "aliases": [
+        "aditya birla finance",
+        "abfl",
+        "abcd app",
+        "udyog plus"
+      ],
+      "regulated_entity": "Aditya Birla Finance Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "Aditya Birla Finance Limited",
+      "gro_name": "",
+      "gro_email": "grievance.finance@adityabirlacapital.com",
+      "gro_phone": "",
+      "official_url": "https://finance.adityabirlacapital.com",
+      "source": "adityabirlacapital.com grievance disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-dmi-finance",
+      "app_name": "DMI Finance",
+      "aliases": [
+        "dmi",
+        "dmi finance"
+      ],
+      "regulated_entity": "DMI Finance Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "DMI Finance Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@dmifinance.in",
+      "gro_phone": "",
+      "official_url": "https://www.dmifinance.in",
+      "source": "dmifinance.in GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-privo-credit-saison",
+      "app_name": "Privo (Credit Saison India)",
+      "aliases": [
+        "privo",
+        "credit saison",
+        "kisetsu saison"
+      ],
+      "regulated_entity": "Kisetsu Saison Finance (India) Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Kisetsu Saison Finance (India) Private Limited",
+      "gro_name": "",
+      "gro_email": "grievance@creditsaison-in.com",
+      "gro_phone": "",
+      "official_url": "https://creditsaison.in",
+      "source": "creditsaison.in GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-home-credit",
+      "app_name": "Home Credit India",
+      "aliases": [
+        "home credit",
+        "home credit india",
+        "ujjwal emi card"
+      ],
+      "regulated_entity": "Home Credit India Finance Private Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Home Credit India Finance Private Limited",
+      "gro_name": "",
+      "gro_email": "grievanceofficer@homecredit.co.in",
+      "gro_phone": "",
+      "official_url": "https://www.homecredit.co.in",
+      "source": "homecredit.co.in GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-manappuram",
+      "app_name": "Manappuram Finance",
+      "aliases": [
+        "manappuram",
+        "manappuram finance"
+      ],
+      "regulated_entity": "Manappuram Finance Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Manappuram Finance Limited",
+      "gro_name": "",
+      "gro_email": "nodal.gro@manappuram.com",
+      "gro_phone": "",
+      "official_url": "https://www.manappuram.com",
+      "source": "manappuram.com DLA GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-chola",
+      "app_name": "Cholamandalam (Chola)",
+      "aliases": [
+        "chola",
+        "cholamandalam",
+        "cifcl"
+      ],
+      "regulated_entity": "Cholamandalam Investment and Finance Company Limited",
+      "re_category": "nbfc_ul",
+      "lsp_name": "Cholamandalam Investment and Finance Company Limited",
+      "gro_name": "",
+      "gro_email": "gro@chola1.murugappa.com",
+      "gro_phone": "",
+      "official_url": "https://www.cholamandalam.com",
+      "source": "cholamandalam.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-incred",
+      "app_name": "InCred Finance",
+      "aliases": [
+        "incred",
+        "incred finance"
+      ],
+      "regulated_entity": "InCred Financial Services Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "InCred Financial Services Limited",
+      "gro_name": "",
+      "gro_email": "incred.grievance@incred.com",
+      "gro_phone": "",
+      "official_url": "https://www.incred.com",
+      "source": "incred.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    },
+    {
+      "app_id": "dla-northern-arc",
+      "app_name": "Northern Arc Capital",
+      "aliases": [
+        "northern arc",
+        "northern arc capital"
+      ],
+      "regulated_entity": "Northern Arc Capital Limited",
+      "re_category": "nbfc_ml",
+      "lsp_name": "Northern Arc Capital Limited",
+      "gro_name": "",
+      "gro_email": "gro@northernarc.com",
+      "gro_phone": "",
+      "official_url": "https://www.northernarc.com",
+      "source": "northernarc.com GRO disclosure",
+      "verified_on": "2026-11-29"
+    }
+  ]
+}
